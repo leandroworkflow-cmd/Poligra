@@ -7,7 +7,7 @@ export const maxDuration = 30;
 // Qualquer provedor com API compatível com OpenAI funciona (Groq, OpenRouter, etc.).
 const API_KEY = process.env.GROQ_API_KEY || process.env.LLM_API_KEY;
 const BASE_URL = process.env.LLM_BASE_URL || "https://api.groq.com/openai/v1";
-const MODEL = process.env.LLM_MODEL || "llama-3.3-70b-versatile";
+const MODEL = process.env.LLM_MODEL || "openai/gpt-oss-120b";
 const MAX_MESSAGES = 20;
 const MAX_CHARS = 600;
 
@@ -101,9 +101,12 @@ export async function POST(req: Request) {
       },
       body: JSON.stringify({
         model: MODEL,
-        max_tokens: 700,
+        // Modelos de raciocínio (gpt-oss) gastam tokens "pensando", então o limite é maior
+        // e o esforço é baixo para a conversa ficar rápida.
+        max_tokens: 1500,
         temperature: 0.7,
         response_format: { type: "json_object" },
+        ...(MODEL.startsWith("openai/gpt-oss") ? { reasoning_effort: "low" } : {}),
         messages: [
           {
             role: "system",

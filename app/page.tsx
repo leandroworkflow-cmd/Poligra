@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Avatar, { Emotion } from "@/components/Avatar";
 import { LANGUAGES, LEVELS, SCENARIOS, TUTOR_NAME } from "@/lib/config";
+import { charToViseme, Viseme } from "@/lib/visemes";
 
 type Msg = { role: "user" | "assistant"; content: string };
 type TutorTurn = {
@@ -30,8 +31,12 @@ export default function Home() {
   const [listening, setListening] = useState(false);
   const [micSupported, setMicSupported] = useState(false);
 
+  const [viseme, setViseme] = useState<Viseme>("rest");
+
   const recRef = useRef<any>(null);
   const logRef = useRef<HTMLDivElement>(null);
+  const speechTextRef = useRef("");
+  const speechPtrRef = useRef(0);
 
   const language = LANGUAGES.find((l) => l.code === langCode)!;
   const level = LEVELS.find((l) => l.id === levelId)!;
@@ -50,6 +55,27 @@ export default function Home() {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, loading]);
 
+  // Sincroniza a boca da avatar com a fala: avança pelas letras do texto em ritmo de fala
+  // e se corrige sempre que o navegador avisa em que palavra está (evento "boundary").
+  useEffect(() => {
+    if (!speaking) {
+      setViseme("rest");
+      return;
+    }
+    const text = speechTextRef.current;
+    const id = setInterval(() => {
+      let i = speechPtrRef.current;
+      let v: Viseme | null = null;
+      while (i < text.length && v === null) {
+        v = charToViseme(text[i]);
+        i++;
+      }
+      speechPtrRef.current = i;
+      setViseme(v ?? "rest");
+    }, Math.round(82 / level.speechRate));
+    return () => clearInterval(id);
+  }, [speaking, level.speechRate]);
+
   const speak = useCallback(
     (text: string) => {
       const synth = window.speechSynthesis;
@@ -65,6 +91,11 @@ export default function Home() {
         voices.find((v) => v.lang.replace("_", "-").toLowerCase() === language.code.toLowerCase()) ||
         voices.find((v) => v.lang.toLowerCase().startsWith(lang2));
       if (voice) u.voice = voice;
+      speechTextRef.current = text;
+      speechPtrRef.current = 0;
+      u.onboundary = (e) => {
+        speechPtrRef.current = e.charIndex;
+      };
       u.onstart = () => setSpeaking(true);
       u.onend = () => setSpeaking(false);
       u.onerror = () => setSpeaking(false);
@@ -270,7 +301,7 @@ export default function Home() {
       </div>
 
       <div className="stage">
-        <Avatar speaking={speaking} listening={listening} emotion={emotion} />
+        <Avatar speaking={speaking} listening={listening} emotion={emotion} viseme={viseme} />
 
         <div className="speech" aria-live="polite">
           {loading && !turn ? (

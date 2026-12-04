@@ -11,7 +11,7 @@ App de conversação para aprender idiomas com uma tutora de IA com avatar anima
 
 ## Tecnologias
 
-Next.js 15 (App Router), React 19, TypeScript e a API gratuita do Groq (modelo Llama). Não precisa de banco de dados. Qualquer provedor com API compatível com OpenAI funciona, basta trocar as variáveis de ambiente.
+Next.js 15 (App Router), React 19, TypeScript e a API gratuita do Groq (modelo gpt-oss). Não precisa de banco de dados. Qualquer provedor com API compatível com OpenAI funciona, basta trocar as variáveis de ambiente.
 
 ## Rodar localmente
 
@@ -37,7 +37,7 @@ Abra http://localhost:3000.
 2. Na Vercel, clique em **Add New > Project** e importe o repositório. O Next.js é detectado sozinho.
 3. Antes de publicar, em **Environment Variables**, adicione:
    - `GROQ_API_KEY`: sua chave gratuita do Groq
-   - `LLM_MODEL` (opcional): padrão `llama-3.3-70b-versatile`
+   - `LLM_MODEL` (opcional): padrão `openai/gpt-oss-120b`
 4. Clique em **Deploy**. A cada `git push`, a Vercel publica de novo.
 
 A chave fica só no servidor (rota `app/api/chat/route.ts`) e nunca vai para o navegador.
